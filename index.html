@@ -249,6 +249,25 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .ddone{font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .ddone summary{cursor:pointer}
 @media (max-width:600px){.dsum{gap:6px}.dsum b{font-size:19px}.dsum span{font-size:10px}.dhd{font-size:17px}}
+/* ボードからの指示（11/28） */
+.ord{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.ord .oi{font-size:12px;line-height:1.45;padding:6px 8px;border-radius:8px;background:var(--line-soft)}
+.ord .oi .oh{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:11px}
+.ord .oi .os{font-weight:700;border-radius:6px;padding:0 6px;font-size:10.5px}
+.os.s-mi{background:var(--ot-bg);color:var(--ot)} .os.s-sa{background:var(--tg-bg);color:var(--tg)}
+.os.s-zu{background:var(--gd-bg);color:var(--gd)} .os.s-ki,.os.s-ng{background:var(--warn-bg);color:var(--warn)}
+.ord .oi .ot{white-space:pre-wrap;overflow-wrap:anywhere}
+.ord .oi .oa{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px;padding-left:8px;border-left:3px solid var(--accent)}
+.ord .more{font-size:11px;color:var(--muted)}
+.ofm{display:flex;gap:6px;align-items:flex-end}
+.ofm textarea{flex:1;min-height:40px;max-height:160px;resize:vertical;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ofm textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.ofm .btn{min-height:40px;background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700;white-space:nowrap}
+.ofm .btn[disabled]{opacity:.5;cursor:default}
+.omsg{font-size:11px;color:var(--warn)}
+.gord{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.gord .gh{font-size:13px;font-weight:700;margin-bottom:6px}
+.whoami{font-size:11px;color:var(--muted)} .whoami button{font:inherit;font-size:11px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -376,7 +395,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       off.push({name,ymd,ym,k});
     });
     const ci={};staff.forEach(s=>ci[s.name]=s.ci);
-    return {staff,plan,off,ci,deals:Array.isArray(raw.deals)?raw.deals:null};
+    return {staff,plan,off,ci,deals:Array.isArray(raw.deals)?raw.deals:null,orders:Array.isArray(raw.orders)?raw.orders:[]};
   }
   function kindsFor(name,ymd){
     const ym=ymd.slice(0,7);
@@ -595,6 +614,58 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   $("dlgClose").onclick=()=>$("detail").close();
   $("detail").addEventListener("click",e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
+  // ---------- ボードからの指示（11/28 宮下さん「ボード上で指示を出せるように」） ----------
+  // 書いた指示は台帳「ボードからの指示」に入り、このMacの見張りがすぐAIを起こして仕事を進める。返事は下に出る。
+  const OST={"未":"mi","作業中":"sa","済":"zu","聞き返し":"ki","できない":"ng"};
+  const drafts={};   // 書きかけの指示（2分ごとの読み直しで消えないように）
+  function whoAmI(){return recall("arise-board-who")||""}
+  function ordersFor(deal){return (db.orders||[]).filter(o=>T(o[2])===deal)}
+  function orderHtml(list){
+    if(!list.length)return "";
+    const show=list.slice(-3);let h="";
+    if(list.length>3)h+='<div class="more">前の指示 '+(list.length-3)+'件は台帳にあります</div>';
+    show.forEach(o=>{const st=T(o[5])||"未";
+      h+='<div class="oi"><div class="oh"><span class="os s-'+(OST[st]||"mi")+'">'+esc(st==="未"?"受け付けた":st)+'</span><span>'+esc(T(o[0]).slice(5))+'・'+esc(T(o[3]))+'さん</span></div>'+
+        '<div class="ot">'+esc(T(o[4]).replace(/^'/,""))+'</div>'+(T(o[6])?'<div class="oa">'+esc(T(o[6]))+'</div>':(st==="未"||st==="作業中"?'<div class="oa">AIが進めています…（1〜3分）</div>':''))+'</div>'});
+    return h;
+  }
+  function formHtml(deal){
+    const k="f-"+(deal||"all");
+    return '<div class="ofm"><textarea data-deal="'+esc(deal)+'" data-k="'+k+'" rows="1" placeholder="'+(deal?"この案件への指示を書く":"新しい案件・全体への指示")+'" aria-label="指示">'+esc(drafts[k]||"")+'</textarea><button class="btn" type="button" data-send="'+k+'">送る</button></div><div class="omsg" data-msg="'+k+'"></div>';
+  }
+  function bindOrderForms(box){
+    box.querySelectorAll("textarea[data-k]").forEach(t=>{t.oninput=()=>{drafts[t.dataset.k]=t.value}});
+    box.querySelectorAll("button[data-send]").forEach(b=>{b.onclick=()=>sendOrder(b.dataset.send)});
+    const w=box.querySelector("[data-who]");if(w)w.onclick=()=>{store("arise-board-who",null);askWho();render()};
+  }
+  function askWho(){
+    let w=whoAmI();if(w)return w;
+    const a=prompt("指示を書く人はどちらですか？「宮下」か「東海」と入れてください（この端末が覚えます）","");
+    w=T(a).replace(/さん$/,"");if(w!=="宮下"&&w!=="東海")return "";
+    store("arise-board-who",w);return w;
+  }
+  let sending=false;
+  async function sendOrder(k){
+    if(sending)return;
+    const t=document.querySelector('textarea[data-k="'+k+'"]'),msg=document.querySelector('[data-msg="'+k+'"]');
+    const text=T(t&&t.value);if(!text){t&&t.focus();return}
+    const who=askWho();if(!who){msg.textContent="「宮下」か「東海」を入れると送れます";return}
+    const c=cfg();sending=true;
+    const btn=document.querySelector('[data-send="'+k+'"]');if(btn){btn.disabled=true;btn.textContent="送信中"}
+    try{
+      const res=await fetch("https://script.google.com/macros/s/"+encodeURIComponent(c.u)+"/exec",{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:c.k,deal:t.dataset.deal||"",who,text})});
+      const j=await res.json();
+      if(!j||!j.ok)throw new Error(j&&j.error==="bad_key"?"合言葉が違います":(j&&j.error)||"送れませんでした");
+      drafts[k]="";
+      db.orders=(db.orders||[]).concat([[j.at,j.id,t.dataset.deal||"",who,text,"未","",""]]);
+      sending=false;render();
+      setTimeout(load,30000);setTimeout(load,90000);setTimeout(load,180000);   // 返事が早く出るように読み直す
+    }catch(e){
+      msg.textContent="送れませんでした："+(e&&e.message||"電波を確かめてもう一度");
+      if(btn){btn.disabled=false;btn.textContent="送る"}
+    }finally{sending=false}
+  }
+
   // ---------- 取引先の案件（台帳「取引先の案件」タブ・読むだけ） ----------
   function dateIn(v,base){const s=String(v||"");let m=s.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);
     m=s.match(/(\d{1,2})\/(\d{1,2})/);if(m)return new Date(base.getFullYear(),+m[1]-1,+m[2]);return null}
@@ -614,7 +685,10 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       if(!r.who)why.push("だれの番が空");
       r.stop=why});
     const cnt=g=>active.filter(r=>r.g===g).length;
-    let h='<div class="dsum"><div class="me"><b>'+cnt("me")+'</b><span>宮下さんの番</span></div><div class="tk"><b>'+cnt("tk")+'</b><span>東海さんの番</span></div><div><b>'+cnt("other")+'</b><span>相手の返事待ち</span></div><div><b>'+cnt("ai")+'</b><span>AIが下書き中</span></div></div>';
+    const gl=ordersFor("");
+    let h='<div class="gord"><div class="gh">新しい案件・全体への指示</div><div class="ord" style="border:0;margin:0;padding:0">'+orderHtml(gl)+formHtml("")+'</div>'+
+      (whoAmI()?'<div class="whoami">この端末：'+esc(whoAmI())+'さん（<button type="button" data-who>変える</button>）</div>':'')+'</div>';
+    h+='<div class="dsum"><div class="me"><b>'+cnt("me")+'</b><span>宮下さんの番</span></div><div class="tk"><b>'+cnt("tk")+'</b><span>東海さんの番</span></div><div><b>'+cnt("other")+'</b><span>相手の返事待ち</span></div><div><b>'+cnt("ai")+'</b><span>AIが下書き中</span></div></div>';
     [["me","宮下さんの番"],["tk","東海さんの番"],["ai","AIが下書き中"],["other","相手の返事待ち"]].forEach(([g,label])=>{
       const list=active.filter(r=>r.g===g);if(!list.length)return;
       h+='<div class="dgh">'+label+'（'+list.length+'件）</div>';
@@ -622,10 +696,13 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
         h+='<div class="dcard'+(g==="me"?' me':'')+'"><div class="dt"><span class="ttl">'+esc(shortClient(r.cl)+" "+r.city)+'</span><span class="who">'+esc(r.who||"未定")+'</span></div>'+
           '<div class="sub2">'+esc([r.obj,r.job].filter(Boolean).join("・"))+(r.est&&r.est!=="まだ"?'・'+esc(r.est):'')+(r.tan?'・担当 '+esc(r.tan):'')+'</div>'+
           '<div class="dbar" aria-hidden="true">'+bar+'</div><div class="st">'+esc(r.st)+'　作業日：'+esc(r.day||"未定")+(r.stop.length?'<span class="stop">止まっている：'+esc(r.stop.join("・"))+'</span>':'')+'</div>'+
-          (r.nx?'<div class="nx">次：'+esc(r.nx)+'</div>':'')+'</div>'})});
+          (r.nx?'<div class="nx">次：'+esc(r.nx)+'</div>':'')+'<div class="ord">'+orderHtml(ordersFor(r.id))+formHtml(r.id)+'</div></div>'})});
     if(!active.length)h+='<div class="empty">いま追いかけている取引先の案件はありません。</div>';
     if(done.length)h+='<details class="ddone"><summary>確定・終わった案件（'+done.length+'件）</summary>'+done.map(r=>'<div>'+esc([r.id,shortClient(r.cl),r.city,r.st,r.day].filter(Boolean).join("　"))+'</div>').join("")+'</details>';
-    box.innerHTML=h;
+    // 書いている途中なら、自動の読み直しで画面を描きかえない（打った字と場所が消えないように）
+    const fa=document.activeElement;const fk=fa&&fa.dataset&&fa.dataset.k;const pos=fk?[fa.selectionStart,fa.selectionEnd]:null;
+    box.innerHTML=h;bindOrderForms(box);
+    if(fk){const t=box.querySelector('textarea[data-k="'+fk+'"]');if(t){t.focus();try{t.setSelectionRange(pos[0],pos[1])}catch(e){}}}
   }
 
   // ---------- お知らせ・状態 ----------
@@ -699,7 +776,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       if(j&&j.error)throw {code:j.error==="bad_key"?"badkey":"server",detail:j.error==="bad_key"?"":String(j.error)};
       if(!j||!Array.isArray(j.plan))throw {code:"server",detail:"返ってきたデータの形が違います"};
       db=prepare(j);lastAt=Date.now();err=null;
-      store("arise-board-cache",JSON.stringify({at:lastAt,data:{plan:j.plan,off:j.off,staff:j.staff,deals:j.deals}}));
+      store("arise-board-cache",JSON.stringify({at:lastAt,data:{plan:j.plan,off:j.off,staff:j.staff,deals:j.deals,orders:j.orders}}));
     }catch(e){
       setErr((e&&e.code)||"other",e&&e.detail);
       if(err==="badkey"){db=null;store("arise-board-cache",null)}   // 古い合言葉の内容は出さない
@@ -726,7 +803,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   $("pick").onchange=e=>{if(e.target.value)setDay(e.target.value)};
   $("reload").onclick=load;
   addEventListener("keydown",e=>{
-    if(e.target.closest&&e.target.closest("input,dialog"))return;
+    if(e.target.closest&&e.target.closest("input,textarea,dialog"))return;
     if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowRight")step(1);
   });
   // スマホ：左右にさっと払うと前・次へ
