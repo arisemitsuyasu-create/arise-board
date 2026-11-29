@@ -268,6 +268,25 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .gord{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .gord .gh{font-size:13px;font-weight:700;margin-bottom:6px}
 .whoami{font-size:11px;color:var(--muted)} .whoami button{font:inherit;font-size:11px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+/* かぶりの芽（11/29 宮下さん「必ず予定ボードの中に」） */
+.kb{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;background:var(--warn);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.35}
+.kb small{font-weight:500;font-size:12px;opacity:.9;margin-left:6px}
+.kb .cv{float:right;font-weight:500;font-size:13px}
+.kbl{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.kbc{background:var(--panel);border:2px solid var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}
+.kbc .kh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.kbc .kh b{font-size:15px;color:var(--warn)}
+.kbc .kh .kid{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.kbc .kh .kt{margin-left:auto;font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--warn-bg);color:var(--warn)}
+.kbc .kr{margin-top:4px;overflow-wrap:anywhere}
+.kbc .kn{margin-top:4px;padding-left:8px;border-left:3px solid var(--warn);overflow-wrap:anywhere}
+.kbc .ks{font-size:11px;color:var(--muted);margin-top:2px}
+.mcell.kbm{position:relative;box-shadow:inset 0 0 0 3px var(--warn)}
+.chip.kbm{outline:2px solid var(--warn);outline-offset:-1px}
+.mcell .kbt{position:absolute;top:4px;right:5px;white-space:nowrap;font-size:10px;font-weight:700;color:#fff;background:var(--warn);border-radius:6px;padding:0 4px;line-height:1.5}
+.colhead.kbm{box-shadow:inset 0 0 0 3px var(--warn)}
+.colhead.kbm .tag{color:var(--warn);font-weight:700}
+.col.kbm{box-shadow:inset 0 0 0 2px var(--warn)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -296,6 +315,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     </div>
   </div>
 
+  <div id="kbBox" hidden></div>
   <div class="notice" id="notice" hidden></div>
 
 
@@ -395,7 +415,10 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       off.push({name,ymd,ym,k});
     });
     const ci={};staff.forEach(s=>ci[s.name]=s.ci);
-    return {staff,plan,off,ci,deals:Array.isArray(raw.deals)?raw.deals:null,orders:Array.isArray(raw.orders)?raw.orders:[]};
+    // かぶりの芽 A:番号 B:見つけた日時 C:作業日 D:スタッフ E:取引先 F:何が危ないか G:次にやること H:だれの番 I:状態（済は届かない）
+    const kaburi=(Array.isArray(raw.kaburi)?raw.kaburi:[]).filter(r=>T(r[0])&&T(r[8])!=="済").map(r=>({id:T(r[0]),found:T(r[1]),ymd:ymdOf(r[2]),day:T(r[2]),who:T(r[3]),cl:T(r[4]),risk:T(r[5]),nx:T(r[6]),turn:T(r[7]),st:T(r[8]),rel:T(r[11])}));
+    kaburi.sort((a,b)=>(a.ymd||"9999")<(b.ymd||"9999")?-1:(a.ymd||"9999")>(b.ymd||"9999")?1:0);
+    return {staff,plan,off,ci,deals:Array.isArray(raw.deals)?raw.deals:null,orders:Array.isArray(raw.orders)?raw.orders:[],kaburi};
   }
   function kindsFor(name,ymd){
     const ym=ymd.slice(0,7);
@@ -434,12 +457,14 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       : esc((d.getMonth()+1)+"月"+d.getDate()+"日")+"<small>（"+WD[d.getDay()]+"）</small>"+(cur===todayStr()?'<span class="tdy">今日</span>':"");
     renderStatus();
     const ready=!!db;
+    if(!ready)$("kbBox").hidden=true;
     $("month").hidden=!(ready&&mode==="month");
     $("boardWrap").hidden=!(ready&&mode==="day");
     $("legendDay").hidden=!(ready&&mode==="day");
     $("legendMonth").hidden=!(ready&&mode==="month");
     $("deals").hidden=!(ready&&mode==="deals");
     if(!ready)return;
+    renderKaburi();
     if(mode==="deals")renderDeals();else if(mode==="month")renderMonth();else renderDay();
   }
 
@@ -472,7 +497,8 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       else s.st=dayState(s,cur,list.length>0);
       const tc=s.st.off?" off":(s.st.half||s.st.pending)?" half":"";
       const tag=narrow?(SHORT_TAG[s.st.tag]||s.st.tag):s.st.tag;
-      html+='<div class="colhead"><div class="nm">'+esc(s.name)+'</div><div class="tag'+tc+'" title="'+esc(s.st.tag)+'">'+esc(tag)+'</div></div>';
+      s.kb=kbOn(cur).filter(z=>z.who===s.name);
+      html+='<div class="colhead'+(s.kb.length?' kbm':'')+'"><div class="nm">'+esc(s.name)+'</div><div class="tag'+tc+'" title="'+esc(s.st.tag)+'">'+esc(s.kb.length?"かぶりの芽":tag)+'</div></div>';
     });
     html+='<div class="axis" style="height:'+height+'px">';
     for(let m=lo;m<hi;m+=60)html+='<div style="top:'+Math.max(px(m),8)+'px">'+(narrow?(m/60):hm(m))+'</div>';
@@ -482,7 +508,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     cols.forEach(s=>{
       const list=(evs[s.name]||[]).slice().sort((a,b)=>a.s-b.s||a.e-b.e);
       const st=s.st, hatch=st.off&&!list.length;
-      let c='<div class="col'+(hatch?' off':'')+'" style="height:'+height+'px">';
+      let c='<div class="col'+(hatch?' off':'')+(s.kb&&s.kb.length?' kbm':'')+'" style="height:'+height+'px">';
       for(let m=lo+60;m<hi;m+=60)c+='<div class="hl'+(m===720?' noon':'')+'" style="top:'+px(m)+'px"></div>';
       if(hatch)c+='<div class="offlabel">'+esc(narrow?(SHORT_TAG[st.tag]||st.tag):st.tag)+'</div>';
       if(st.half==="am")c+='<div class="halfoff" style="top:'+px(Math.max(lo,DAY_START))+'px;height:'+(px(720)-px(Math.max(lo,DAY_START)))+'px"></div>';
@@ -557,6 +583,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       if(x.getMonth()!==d0.getMonth())cl.push("other");
       if(wd===0)cl.push("sun");if(wd===6)cl.push("sat");
       if(k===today)cl.push("today");
+      const kbs=kbOn(k);if(kbs.length)cl.push("kbm");
       // 人ごとにまとめる：休み → 予定のある人（名簿の順）
       const ppl={};
       (offs[k]||[]).forEach(o=>{if(/^(終日|午前|午後)/.test(o.k)){const p=ppl[o.name]=ppl[o.name]||{name:o.name,jobs:[]};p.off=o.k.slice(0,2)}});
@@ -564,7 +591,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       const list=Object.values(ppl).sort((a,b)=>((a.off==="終日")?0:1)-((b.off==="終日")?0:1)||order(a.name)-order(b.name));
       const total=(jobs[k]||[]).length;
       let c='<button type="button" class="'+cl.join(" ")+'" data-d="'+k+'" aria-label="'+(x.getMonth()+1)+'月'+x.getDate()+'日（'+WD[wd]+'） 予定'+total+'件">';
-      c+='<span class="mnum">'+x.getDate()+'</span>';
+      c+='<span class="mnum">'+x.getDate()+'</span>'+(kbs.length?'<span class="kbt">芽'+kbs.length+'</span>':'');
       const show=list.length>fitLines?list.slice(0,fitLines-1):list;
       show.forEach(p=>{
         const js=p.jobs.slice().sort((a,b)=>(a.s==null?9999:a.s)-(b.s==null?9999:b.s));
@@ -576,7 +603,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
         if(p.off&&p.off!=="終日")inner+=narrow?'<span class="n">'+esc(p.off)+'</span>':' <span class="tm">'+esc(p.off)+'休</span>';
         if(narrow){if(js.length&&!p.off)inner+='<span class="n">'+js.length+'件</span>'}
         else js.forEach(v=>{inner+='　'+(v.s!=null?'<span class="tm">'+hm(v.s)+'</span> ':'')+esc(shortClient(v.client||v.kind||""))});
-        c+='<span class="chip '+pc+(p.off?' half':'')+(tent&&!p.off?' tent':'')+'" title="'+esc(tip)+'">'+inner+'</span>';
+        c+='<span class="chip '+pc+(p.off?' half':'')+(tent&&!p.off?' tent':'')+(kbs.some(z=>z.who===p.name)?' kbm':'')+'" title="'+esc(tip)+'">'+inner+'</span>';
       });
       if(show.length<list.length)c+='<span class="more">+'+(list.length-show.length)+'人</span>';
       h+=c+'</button>';
@@ -664,6 +691,33 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       msg.textContent="送れませんでした："+(e&&e.message||"電波を確かめてもう一度");
       if(btn){btn.disabled=false;btn.textContent="送る"}
     }finally{sending=false}
+  }
+
+  // ---------- かぶりの芽（台帳「かぶりの芽」タブ・済でないもの。11/29 宮下さん「パッと一目で見えるように」） ----------
+  let kbOpen=recall("arise-board-kbopen")==="1";
+  function kbOn(ymd){return (db&&db.kaburi||[]).filter(z=>z.ymd===ymd)}
+  function renderKaburi(){
+    const box=$("kbBox"),list=db.kaburi||[];
+    if(!list.length){box.hidden=true;box.innerHTML="";return}
+    box.hidden=false;
+    const mine=list.filter(z=>/宮下/.test(z.turn)).length;
+    let h='<button type="button" class="kb" id="kbToggle" aria-expanded="'+kbOpen+'">⚠ かぶりの芽 '+list.length+'件'+(mine?'<small>宮下さんの番 '+mine+'件</small>':'')+'<span class="cv">'+(kbOpen?'閉じる ▲':'見る ▼')+'</span></button>';
+    if(kbOpen){
+      h+='<div class="kbl">';
+      list.forEach(z=>{const d=z.ymd?dateOf(z.ymd):null;
+        const dl=d?(d.getMonth()+1)+"/"+d.getDate()+"（"+WD[d.getDay()]+"）":(z.day||"日にち未定");
+        h+='<div class="kbc"><div class="kh"><b>'+esc(dl+" "+(z.who||"担当未定"))+'</b><span>'+esc(shortClient(z.cl||""))+'</span><span class="kid">'+esc(z.id)+'</span><span class="kt">'+esc((z.turn||"だれの番か未定")+(z.st&&z.st!=="要対応"?"・"+z.st:""))+'</span></div>'+
+          (z.risk?'<div class="kr">'+esc(z.risk)+'</div>':'')+
+          (z.nx?'<div class="kn">次：'+esc(z.nx)+'</div>':'')+
+          '<div class="ks">見つけた：'+esc(z.found)+(z.rel?'　関係：'+esc(z.rel):'')+'</div>'+
+          '<div class="ord">'+orderHtml(ordersFor(z.id))+formHtml(z.id)+'</div></div>'});
+      h+='</div>';
+    }
+    // 書いている途中なら、打った字と場所を残す
+    const fa=document.activeElement;const fk=fa&&fa.dataset&&fa.dataset.k;const inBox=fk&&box.contains(fa);const pos=inBox?[fa.selectionStart,fa.selectionEnd]:null;
+    box.innerHTML=h;bindOrderForms(box);
+    $("kbToggle").onclick=()=>{kbOpen=!kbOpen;store("arise-board-kbopen",kbOpen?"1":"0");render()};
+    if(inBox){const t=box.querySelector('textarea[data-k="'+fk+'"]');if(t){t.focus();try{t.setSelectionRange(pos[0],pos[1])}catch(e){}}}
   }
 
   // ---------- 取引先の案件（台帳「取引先の案件」タブ・読むだけ） ----------
@@ -776,7 +830,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
       if(j&&j.error)throw {code:j.error==="bad_key"?"badkey":"server",detail:j.error==="bad_key"?"":String(j.error)};
       if(!j||!Array.isArray(j.plan))throw {code:"server",detail:"返ってきたデータの形が違います"};
       db=prepare(j);lastAt=Date.now();err=null;
-      store("arise-board-cache",JSON.stringify({at:lastAt,data:{plan:j.plan,off:j.off,staff:j.staff,deals:j.deals,orders:j.orders}}));
+      store("arise-board-cache",JSON.stringify({at:lastAt,data:{plan:j.plan,off:j.off,staff:j.staff,deals:j.deals,orders:j.orders,kaburi:j.kaburi}}));
     }catch(e){
       setErr((e&&e.code)||"other",e&&e.detail);
       if(err==="badkey"){db=null;store("arise-board-cache",null)}   // 古い合言葉の内容は出さない
