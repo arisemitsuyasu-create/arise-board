@@ -731,7 +731,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     const now=new Date();now.setHours(0,0,0,0);
     const rows=db.deals.filter(r=>T(r[0])).map(r=>({id:T(r[0]),cl:T(r[2]),city:T(r[4]),obj:T(r[5]),job:T(r[6]),day:T(r[7]),st:T(r[8]),nx:T(r[9]),who:T(r[10]),due:T(r[11]),est:T(r[12]),tan:T(r[13]),upd:T(r[16])}));
     const active=rows.filter(r=>stageNo(r.st)>0&&stageNo(r.st)<6&&!/✕/.test(r.st));
-    const done=rows.filter(r=>!active.includes(r));
+    const done=rows.filter(r=>!active.includes(r)&&!/✕/.test(r.st));   // 11/30 宮下さん：✕（受けない・流れた）はボードに出さない（台帳には残る）
     active.forEach(r=>{r.g=whoGroup(r.who);const why=[];
       const due=dateIn(r.due,now);if(due&&due<now)why.push("期限切れ");
       const up=dateIn(r.upd,now);if(up&&(now-up)/864e5>=3)why.push(Math.floor((now-up)/864e5)+"日動いていない");
