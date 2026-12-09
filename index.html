@@ -507,10 +507,10 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
     const nowM=cur===todayStr()?(()=>{const n=new Date();return n.getHours()*60+n.getMinutes()})():null;
     cols.forEach(s=>{
       const list=(evs[s.name]||[]).slice().sort((a,b)=>a.s-b.s||a.e-b.e);
-      const st=s.st, hatch=st.off&&!list.length;
+      const st=s.st, hatch=st.off;  // 休みの日は予定があっても斜線（12/9 宮下さん：予定があると空いて見えたため）
       let c='<div class="col'+(hatch?' off':'')+(s.kb&&s.kb.length?' kbm':'')+'" style="height:'+height+'px">';
       for(let m=lo+60;m<hi;m+=60)c+='<div class="hl'+(m===720?' noon':'')+'" style="top:'+px(m)+'px"></div>';
-      if(hatch)c+='<div class="offlabel">'+esc(narrow?(SHORT_TAG[st.tag]||st.tag):st.tag)+'</div>';
+      if(hatch&&!list.length)c+='<div class="offlabel">'+esc(narrow?(SHORT_TAG[st.tag]||st.tag):st.tag)+'</div>';
       if(st.half==="am")c+='<div class="halfoff" style="top:'+px(Math.max(lo,DAY_START))+'px;height:'+(px(720)-px(Math.max(lo,DAY_START)))+'px"></div>';
       if(st.half==="pm")c+='<div class="halfoff" style="top:'+px(720)+'px;height:'+(px(DAY_END)-px(720))+'px"></div>';
       // 空き：出勤の人だけ、8:00〜19:00の中で60分以上
@@ -600,7 +600,8 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
         const tip=p.name+(p.off?" "+(p.off==="終日"?"休み":p.off+"休み"):"")+js.map(v=>" "+(v.s!=null?hm(v.s):"")+" "+shortClient(v.client||v.kind||"")).join("");
         if(p.off==="終日"&&!js.length){c+='<span class="chip off '+pc+'" title="'+esc(tip)+'">'+esc(nick(p.name))+(narrow?'休':'休み')+'</span>';return}
         let inner='<b>'+esc(nick(p.name))+'</b>';
-        if(p.off&&p.off!=="終日")inner+=narrow?'<span class="n">'+esc(p.off)+'</span>':' <span class="tm">'+esc(p.off)+'休</span>';
+        if(p.off==='終日')inner+=narrow?'<span class="n">休</span>':' <span class="tm">休み</span>';  // 休みの日に予定がある人も「休み」と出す（12/9）
+        else if(p.off)inner+=narrow?'<span class="n">'+esc(p.off)+'</span>':' <span class="tm">'+esc(p.off)+'休</span>';
         if(narrow){if(js.length&&!p.off)inner+='<span class="n">'+js.length+'件</span>'}
         else js.forEach(v=>{inner+='　'+(v.s!=null?'<span class="tm">'+hm(v.s)+'</span> ':'')+esc(shortClient(v.client||v.kind||""))});
         c+='<span class="chip '+pc+(p.off?' half':'')+(tent&&!p.off?' tent':'')+(kbs.some(z=>z.who===p.name)?' kbm':'')+'" title="'+esc(tip)+'">'+inner+'</span>';
