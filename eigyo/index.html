@@ -1,87 +1,25 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="空き予定">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" type="image/png" href="../icon-192.png">
-<title>空き予定（営業チーム）</title>
-<!-- 営業チーム用・見るだけ。合言葉やデータはこのファイルに書かない（URLの # のうしろから読む）。保存の名前は予定ボードと別（arise-sales-） -->
-<style>
-:root{--bg:#f5f6f3;--panel:#fff;--ink:#1d2421;--mut:#5f6964;--line:#d9ddd9;--soft:#eceeeb;--ac:#1f6f5c;--fr:#d3f0dc;--fi:#14603a;--fl:#2e8a4f;--bz:#e3e5e3;--warn:#a63d25}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0 auto;max-width:1100px;padding:12px 12px 32px;background:var(--bg);color:var(--ink);font:14px/1.5 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;color-scheme:light;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;cursor:pointer}h1{font-size:18px;margin:0}
-.top,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bar{margin:10px 0}
-#status{font-size:12px;color:var(--mut)}#status.err{color:var(--warn);font-weight:700}
-.b{border:1px solid var(--line);background:var(--panel);border-radius:6px;min-height:40px;min-width:40px;padding:4px 12px}
-.b[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
-.g{display:flex;gap:4px}#label{font-size:19px;font-weight:700}
-.m{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);background:var(--line);gap:1px}
-.w{background:var(--panel);text-align:center;font-size:12px;padding:3px 0;color:var(--mut)}
-.c{border:0;background:var(--panel);text-align:left;padding:3px;min-height:92px;display:flex;flex-direction:column;gap:2px;align-items:stretch;justify-content:flex-start}
-.c:disabled{background:var(--soft);cursor:default}.c .n{font-weight:700;font-size:13px}.c.t .n{color:var(--ac);text-decoration:underline}.sun .n{color:#b4472e}.sat .n{color:#2f6fb5}
-.p{background:var(--fr);color:var(--fi);border-radius:3px;font-size:12px;padding:1px 4px;white-space:nowrap;overflow:hidden}
-.none{font-size:11px;color:var(--mut)}
-.d{display:grid;border:1px solid var(--line);background:var(--panel)}
-.h{text-align:center;padding:5px 1px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}.h b{display:block}.h small{font-size:11px;color:var(--mut)}
-.col{position:relative;border-left:1px solid var(--line)}.col.off{background:repeating-linear-gradient(135deg,#e7e4df 0 6px,#f3f1ed 6px 12px)}
-.hl{position:absolute;left:0;right:0;border-top:1px solid var(--soft)}.ax div{position:absolute;right:4px;font-size:11px;color:var(--mut);transform:translateY(-50%)}
-.x{position:absolute;left:2px;right:2px;border-radius:4px;padding:2px 3px;font-size:12px;line-height:1.3;overflow:hidden}
-.f{background:var(--fr);border:1.5px solid var(--fl);color:var(--fi);font-weight:700}.z{background:var(--bz);color:#3b433f}
-.ol{position:absolute;top:40%;width:100%;text-align:center;font-weight:700;color:#6b665d;font-size:12px}
-.info{margin:12px 0 0;padding:0;list-style:none}.info li{padding:5px 0;border-bottom:1px solid var(--line)}
-.note{font-size:13px;color:var(--mut)}.msg{background:#fbeae5;padding:12px;border-radius:6px}
-</style></head><body>
-<div class="top"><h1>空き予定（営業チーム）</h1><button class="b" id="re">更新</button></div>
-<div id="status" role="status">読み込んでいます…</div><div id="msg" class="msg" hidden></div>
-<div id="app" hidden>
-<div class="bar"><div class="g" id="reg" role="group" aria-label="地域"></div></div>
-<div class="bar"><span id="label"></span><div class="g"><button class="b" id="back" hidden>月にもどる</button><button class="b" id="prev" aria-label="前へ">‹</button><button class="b" id="next" aria-label="次へ">›</button></div></div>
-<div id="view"></div><p class="note" id="note"></p><ul class="info" id="info"></ul></div>
+<title>電話の営業マニュアル</title>
+<!-- 営業チーム用の入口。マニュアルの中身・最低価格・合言葉はこのファイルに書かない（だれでも読める場所のため）。
+     URLの #k=合言葉 で台帳スクリプトから中身を受け取って表示する。中身の元＝資料/営業マニュアル_電話サイト_20261223/index.html -->
+<style>body{margin:0;padding:24px 16px;font:16px/1.7 "Hiragino Sans","Yu Gothic",sans-serif;color:#17191c;background:#fff}button{font:inherit;min-height:44px;padding:6px 16px}</style>
+</head><body><h1 style="font-size:18px">電話の営業マニュアル</h1><p id="m" role="status">開いています…（数秒かかります）</p><button id="b" hidden>もう一度開く</button>
 <script>
-(()=>{'use strict';
-const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),W='日月火水木金土';
-const hm=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),D=s=>new Date(s+'T00:00:00');
-const K=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const get=k=>{try{return localStorage.getItem('arise-sales-'+k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem('arise-sales-'+k,v)}catch(e){}};
-let db=null,mon='',day='',reg='',at=0,busy=false;
-// 入口の番号はここに書く（合言葉がなければ何も読めない）。URLは #k=合言葉 だけでよい。前の長いURLも使える
-const U='AKfycbyoh8V4xXdq0N0lSnFqt71FPoYdRGcQQ2gjH6NFSQsWYCiEaKvLGUacakB8sccx9vCI';const cfg=()=>{const q=new URLSearchParams(location.hash.slice(1)),k=q.get('k');if(k)put('k',k);return{u:q.get('u')||U,k:k||get('k')}};
-const who=()=>db.staff.map((s,i)=>({...s,i})).filter(s=>!reg||s.region.includes(reg));
-// 2時間以上あいていれば、午前・午後に入れられると見る
-const part=f=>{const am=f.some(([a,b])=>Math.min(b,780)-a>=120),pm=f.some(([a,b])=>b-Math.max(a,720)>=120);
- return f.some(([a,b])=>a<=480&&b>=1140)?['1日','全']:am&&pm?['午前・午後','前後']:am?['午前','前']:pm?['午後','後']:null};
-function month(){const f=D(mon+'-01'),n=innerWidth<=640,by=Object.fromEntries(db.days.map(d=>[d.d,d]));let h='<div class="m">'+[...'月火水木金土日'].map(w=>`<div class="w">${w}</div>`).join('');
- const s=new Date(f);s.setDate(1-(f.getDay()+6)%7);const e=new Date(f.getFullYear(),f.getMonth()+1,0);e.setDate(e.getDate()+(7-e.getDay())%7);
- for(const x=new Date(s);x<=e;x.setDate(x.getDate()+1)){const k=K(x),d=x.getMonth()==f.getMonth()?by[k]:null,w=x.getDay();
-  if(!d){h+=`<button class="c" disabled><span class="n">${x.getMonth()==f.getMonth()?x.getDate():''}</span></button>`;continue}
-  const l=who().map(p=>[p,part(d.s[p.i].free)]).filter(z=>z[1]);
-  h+=`<button class="c ${w==0?'sun':w==6?'sat':''} ${k==db.days[0].d?'t':''}" data-d="${k}" aria-label="${x.getMonth()+1}月${x.getDate()}日 空き ${l.map(z=>z[0].n+' '+z[1][0]).join('、')||'なし'}"><span class="n">${x.getDate()}</span>${l.map(([p,t])=>`<span class="p">${E(p.n)}${n?'<b>'+t[1]+'</b>':' '+t[0]}</span>`).join('')||'<span class="none">空きなし</span>'}</button>`}
- $('view').innerHTML=h+'</div>';$('label').textContent=`${f.getFullYear()}年${f.getMonth()+1}月`;
- $('note').textContent=(n?'全＝1日、前＝午前、後＝午後。':'')+'2時間以上あいている人が出ます。日付を押すと、時間と現場の市が見えます。';
- $('view').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{day=b.dataset.d;draw();scrollTo(0,0)})}
-function one(){const d=db.days.find(x=>x.d==day),p=who(),n=innerWidth<=640,x=D(day);let lo=480,hi=1140;p.forEach(s=>d.s[s.i].busy.forEach(b=>{lo=Math.min(lo,Math.floor(b[0]/60)*60);hi=Math.max(hi,Math.ceil(b[1]/60)*60)}));
- const H=n?44:48,y=m=>(m-lo)/60*H;let lines='',ax='';for(let m=lo+60;m<hi;m+=60){lines+=`<div class="hl" style="top:${y(m)}px"></div>`;ax+=`<div style="top:${y(m)}px">${m/60}時</div>`}
- let h=`<div class="d" style="grid-template-columns:36px repeat(${p.length},minmax(0,1fr))"><div></div>`+p.map(s=>`<div class="h"><b>${E(s.n)}</b><small>${E(s.region)}</small></div>`).join('')+`<div class="ax" style="position:relative;height:${y(hi)}px">${ax}</div>`;
- p.forEach(s=>{const v=d.s[s.i],o=v.st=='休み'||v.st=='確認中';h+=`<div class="col ${o?'off':''}">${lines}${v.st&&!v.busy.length&&o?`<div class="ol">${E(v.st)}</div>`:''}`
-  +v.free.map(([a,b])=>`<div class="x f" style="top:${y(a)+1}px;height:${y(b)-y(a)-2}px">空き<br>${hm(a)}〜<wbr>${hm(b)}</div>`).join('')
-  +v.busy.map(([a,b,c])=>`<div class="x z" style="top:${y(a)+1}px;height:${y(b)-y(a)-2}px">${hm(a)}〜<wbr>${hm(b)}<br>${E(c||'予定あり')}</div>`).join('')+(v.st.slice(2)=='休み'&&v.st.length>2?`<div class="ol" style="top:${v.st[1]=='前'?y(600):y(900)}px">${E(v.st)}</div>`:'')+'</div>'});
- $('view').innerHTML=h+'</div>';$('label').textContent=`${x.getMonth()+1}月${x.getDate()}日（${W[x.getDay()]}）`;
- $('note').textContent='緑が空き、灰色は仕事が入っている時間と市です。移動の時間は引いていないので、前後の現場の市も見て決めてください。'}
-function draw(){const r=[...new Set(db.staff.flatMap(s=>s.region.split(/[,、]/)))];
- $('reg').innerHTML=['',...r].map(v=>`<button class="b" data-r="${E(v)}" aria-pressed="${v==reg}">${E(v||'全員')}</button>`).join('');$('reg').querySelectorAll('button').forEach(b=>b.onclick=()=>{reg=b.dataset.r;draw()});
- const ds=db.days.map(d=>d.d),ms=[...new Set(ds.map(d=>d.slice(0,7)))];if(!ms.includes(mon))mon=ms[0];if(day&&!ds.includes(day))day='';
- const a=day?ds:ms,i=a.indexOf(day||mon);$('prev').disabled=i<=0;$('next').disabled=i>=a.length-1;$('back').hidden=!day;
- const go=n=>()=>{if(day){day=a[i+n];mon=day.slice(0,7)}else mon=a[i+n];draw()};$('prev').onclick=go(-1);$('next').onclick=go(1);
- day?one():month();$('info').innerHTML=who().map(s=>`<li><b>${E(s.n)}</b>（${E(s.region)}）　${E(s.area)}</li>`).join('');$('app').hidden=false}
-function fail(t,m,hide){$('status').className='err';$('status').textContent=t+(db&&!hide?`（${new Date(at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}の内容を表示中）`:'');$('msg').hidden=!!db&&!hide;$('msg').textContent=m;if(hide){db=null;$('app').hidden=true}}
-async function load(){const c=cfg();if(!c.u||!c.k)return fail('アドレスが足りません','グループに届いたURLを、最後まで全部入った形で開いてください。',1);
- if(busy)return;busy=true;$('re').disabled=true;
- try{const r=await fetch(`https://script.google.com/macros/s/${encodeURIComponent(c.u)}/exec?format=sales&k=${encodeURIComponent(c.k)}`,{cache:'no-store'}),j=await r.json();
-  if(j.error=='bad_key')fail('このURLは使えません','URLが新しくなりました。宮下さんに新しいURLを聞いてください。',1);
-  else if(!Array.isArray(j.days))fail('読めませんでした','少し待って「更新」を押してください。');
-  else{db=j;at=Date.now();$('msg').hidden=true;$('status').className='';$('status').textContent=new Date(at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+' の内容・2分ごとに自動更新';draw()}}
- catch(e){fail('つながりませんでした','電波のよい所で「更新」を押してください。')}finally{busy=false;$('re').disabled=false}}
-$('re').onclick=load;addEventListener('hashchange',load);addEventListener('resize',()=>db&&draw());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-at>30000)load()});setInterval(()=>{if(!document.hidden)load()},120000);
-$('back').onclick=()=>{mon=day.slice(0,7);day='';draw()};load()})();
+(async()=>{'use strict';
+const U='https://script.google.com/macros/s/AKfycbyoh8V4xXdq0N0lSnFqt71FPoYdRGcQQ2gjH6NFSQsWYCiEaKvLGUacakB8sccx9vCI/exec';
+const get=k=>{try{return localStorage.getItem('arise-sales-'+k)}catch(e){return null}},put=(k,v)=>{try{v==null?localStorage.removeItem('arise-sales-'+k):localStorage.setItem('arise-sales-'+k,v)}catch(e){}};
+const say=t=>{document.getElementById('m').textContent=t;const b=document.getElementById('b');b.hidden=false;b.onclick=()=>location.reload()};
+const h=new URLSearchParams(location.hash.slice(1)).get('k'),k=h||get('k');if(h)put('k',h);
+if(!k)return say('グループに届いたURLを、最後まで全部入った形で開いてください。');
+let t=null;
+try{const j=await(await fetch(U+'?format=manual&k='+encodeURIComponent(k),{cache:'no-store'})).json();
+ if(j.error=='bad_key'){put('html',null);return say('このURLは使えません。宮下さんに新しいURLを聞いてください。')}
+ if(j.html){t=j.html;put('html',t)}}catch(e){}
+t=t||get('html'); // つながらないときは、前に開いたときの中身を出す
+if(!t)return say('つながりませんでした。電波のよい所で、もう一度開いてください。');
+if(document.readyState!='complete')await new Promise(r=>addEventListener('load',r)); // 読みこみの途中で書くと、この画面の文字が残るため
+document.open();document.write(t);document.close()})();
 </script></body></html>
