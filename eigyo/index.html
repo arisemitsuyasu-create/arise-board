@@ -44,7 +44,8 @@ const hm=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0'),D=s=>new Date(s+'T
 const K=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const get=k=>{try{return localStorage.getItem('arise-sales-'+k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem('arise-sales-'+k,v)}catch(e){}};
 let db=null,mon='',day='',reg='',at=0,busy=false;
-const cfg=()=>{const q=new URLSearchParams(location.hash.slice(1)),u=q.get('u'),k=q.get('k');if(u&&k){put('u',u);put('k',k)}return{u:u||get('u'),k:k||get('k')}};
+// 入口の番号はここに書く（合言葉がなければ何も読めない）。URLは #k=合言葉 だけでよい。前の長いURLも使える
+const U='AKfycbyoh8V4xXdq0N0lSnFqt71FPoYdRGcQQ2gjH6NFSQsWYCiEaKvLGUacakB8sccx9vCI';const cfg=()=>{const q=new URLSearchParams(location.hash.slice(1)),k=q.get('k');if(k)put('k',k);return{u:q.get('u')||U,k:k||get('k')}};
 const who=()=>db.staff.map((s,i)=>({...s,i})).filter(s=>!reg||s.region.includes(reg));
 // 2時間以上あいていれば、午前・午後に入れられると見る
 const part=f=>{const am=f.some(([a,b])=>Math.min(b,780)-a>=120),pm=f.some(([a,b])=>b-Math.max(a,720)>=120);
